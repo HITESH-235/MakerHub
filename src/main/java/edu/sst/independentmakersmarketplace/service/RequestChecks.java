@@ -1,6 +1,9 @@
 package edu.sst.independentmakersmarketplace.service;
 
 import edu.sst.independentmakersmarketplace.exception.InvalidRequestException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -44,5 +47,12 @@ final class RequestChecks {
 
     static String searchTag(String value) {
         return text(value, "tag", 1, 40);
+    }
+
+    static Pageable pageable(int page, int size) {
+        if (page < 0 || size < 1 || size > 100) {
+            throw new InvalidRequestException("page must be nonnegative and size must be 1 to 100");
+        }
+        return PageRequest.of(page, size, Sort.by("id").ascending());
     }
 }

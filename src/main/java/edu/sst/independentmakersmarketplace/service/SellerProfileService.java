@@ -2,6 +2,7 @@ package edu.sst.independentmakersmarketplace.service;
 
 import edu.sst.independentmakersmarketplace.dto.SellerProfileCreateRequest;
 import edu.sst.independentmakersmarketplace.dto.SellerProfilePatchRequest;
+import edu.sst.independentmakersmarketplace.dto.SellerProfilePageResponse;
 import edu.sst.independentmakersmarketplace.dto.SellerProfileReplaceRequest;
 import edu.sst.independentmakersmarketplace.dto.SellerProfileResponse;
 import edu.sst.independentmakersmarketplace.entity.SellerProfile;
@@ -9,6 +10,7 @@ import edu.sst.independentmakersmarketplace.exception.DuplicateSellerProfileEmai
 import edu.sst.independentmakersmarketplace.exception.SellerProfileNotFoundException;
 import edu.sst.independentmakersmarketplace.repository.SellerProfileRepository;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,8 +41,8 @@ public class SellerProfileService {
     }
 
     @Transactional(readOnly = true)
-    public List<SellerProfileResponse> findAll() {
-        return profiles.findAll().stream().map(this::toResponse).toList();
+    public SellerProfilePageResponse findAll(int page, int size) {
+        return toPageResponse(profiles.findAll(RequestChecks.pageable(page, size)));
     }
 
     @Transactional(readOnly = true)
@@ -79,8 +81,8 @@ public class SellerProfileService {
     }
 
     @Transactional(readOnly = true)
-    public List<SellerProfileResponse> searchByTag(String tag) {
-        return profiles.findDistinctByTag(RequestChecks.searchTag(tag)).stream().map(this::toResponse).toList();
+    public SellerProfilePageResponse searchByTag(String tag, int page, int size) {
+        return toPageResponse(profiles.findDistinctByTag(RequestChecks.searchTag(tag), RequestChecks.pageable(page, size)));
     }
 
     private SellerProfile getProfile(Long id) {
@@ -113,5 +115,12 @@ public class SellerProfileService {
     private SellerProfileResponse toResponse(SellerProfile profile) {
         return new SellerProfileResponse(profile.getId(), profile.getShopName(), profile.getEmail(),
                 profile.getDescription(), List.copyOf(profile.getTags()));
+    }
+
+    private SellerProfilePageResponse toPageResponse(Page<SellerProfile> result) {
+        boolean empty = result.getTotalElements() == 0;
+        return new SellerProfilePageResponse(result.map(this::toResponse).getContent(), result.getNumber(),
+                result.getSize(), result.getTotalElements(), result.getTotalPages(),
+                empty || result.isFirst(), empty || result.isLast());
     }
 }

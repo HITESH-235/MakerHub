@@ -2,6 +2,7 @@ package edu.sst.independentmakersmarketplace.service;
 
 import edu.sst.independentmakersmarketplace.dto.ProductCreateRequest;
 import edu.sst.independentmakersmarketplace.dto.ProductPatchRequest;
+import edu.sst.independentmakersmarketplace.dto.ProductPageResponse;
 import edu.sst.independentmakersmarketplace.dto.ProductReplaceRequest;
 import edu.sst.independentmakersmarketplace.dto.ProductResponse;
 import edu.sst.independentmakersmarketplace.entity.Product;
@@ -11,6 +12,7 @@ import edu.sst.independentmakersmarketplace.exception.SellerProfileNotFoundExcep
 import edu.sst.independentmakersmarketplace.repository.ProductRepository;
 import edu.sst.independentmakersmarketplace.repository.SellerProfileRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.Page;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -40,8 +42,8 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public List<ProductResponse> findAll() {
-        return products.findAll().stream().map(this::toResponse).toList();
+    public ProductPageResponse findAll(int page, int size) {
+        return toPageResponse(products.findAll(RequestChecks.pageable(page, size)));
     }
 
     @Transactional(readOnly = true)
@@ -78,14 +80,14 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public List<ProductResponse> searchByTag(String tag) {
-        return products.findDistinctByTag(RequestChecks.searchTag(tag)).stream().map(this::toResponse).toList();
+    public ProductPageResponse searchByTag(String tag, int page, int size) {
+        return toPageResponse(products.findDistinctByTag(RequestChecks.searchTag(tag), RequestChecks.pageable(page, size)));
     }
 
     @Transactional(readOnly = true)
-    public List<ProductResponse> findByOwnerId(Long ownerId) {
+    public ProductPageResponse findByOwnerId(Long ownerId, int page, int size) {
         getOwner(ownerId);
-        return products.findByOwner_Id(ownerId).stream().map(this::toResponse).toList();
+        return toPageResponse(products.findByOwner_Id(ownerId, RequestChecks.pageable(page, size)));
     }
 
     private Product getProduct(Long id) {
@@ -101,5 +103,12 @@ public class ProductService {
     private ProductResponse toResponse(Product product) {
         return new ProductResponse(product.getId(), product.getName(), product.getDescription(),
                 List.copyOf(product.getTags()), product.getOwner().getId());
+    }
+
+    private ProductPageResponse toPageResponse(Page<Product> result) {
+        boolean empty = result.getTotalElements() == 0;
+        return new ProductPageResponse(result.map(this::toResponse).getContent(), result.getNumber(),
+                result.getSize(), result.getTotalElements(), result.getTotalPages(),
+                empty || result.isFirst(), empty || result.isLast());
     }
 }

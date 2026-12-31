@@ -46,13 +46,13 @@ class MarketplaceApiTest {
         long sellerId = createSeller("clay@example.test");
         long productId = createProduct(sellerId);
 
-        mvc.perform(get("/api/profiles")).andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(sellerId));
+        mvc.perform(get("/api/profiles")).andExpect(status().isOk()).andExpect(jsonPath("$.content[0].id").value(sellerId));
         mvc.perform(get("/api/profiles/{id}", sellerId)).andExpect(status().isOk()).andExpect(jsonPath("$.shopName").value("Clay Studio"));
-        mvc.perform(get("/api/profiles/search").param("tag", "CeRaMiCs")).andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(sellerId));
-        mvc.perform(get("/api/listings")).andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(productId));
+        mvc.perform(get("/api/profiles/search").param("tag", "CeRaMiCs")).andExpect(status().isOk()).andExpect(jsonPath("$.content[0].id").value(sellerId));
+        mvc.perform(get("/api/listings")).andExpect(status().isOk()).andExpect(jsonPath("$.content[0].id").value(productId));
         mvc.perform(get("/api/listings/{id}", productId)).andExpect(status().isOk()).andExpect(jsonPath("$.ownerId").value(sellerId));
-        mvc.perform(get("/api/listings/search").param("tag", "DRINKWARE")).andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(productId));
-        mvc.perform(get("/api/listings/by-owner/{id}", sellerId)).andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(productId));
+        mvc.perform(get("/api/listings/search").param("tag", "DRINKWARE")).andExpect(status().isOk()).andExpect(jsonPath("$.content[0].id").value(productId));
+        mvc.perform(get("/api/listings/by-owner/{id}", sellerId)).andExpect(status().isOk()).andExpect(jsonPath("$.content[0].id").value(productId));
 
         mvc.perform(put("/api/profiles/{id}", sellerId).contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -73,11 +73,11 @@ class MarketplaceApiTest {
     void exactDistinctTagSearchAndEmptyResults() throws Exception {
         createSeller("clay@example.test", "[\"ceramics\",\"CERAMICS\"]");
         mvc.perform(get("/api/profiles/search").param("tag", "ceramics"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(1));
         mvc.perform(get("/api/profiles/search").param("tag", "ceram"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(0));
         mvc.perform(get("/api/listings/search").param("tag", "missing"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(0));
     }
 
     @Test
@@ -147,9 +147,9 @@ class MarketplaceApiTest {
         long secondId = createSeller("other@example.test");
         createProduct(firstId);
         mvc.perform(get("/api/listings/by-owner/{id}", firstId))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(1));
         mvc.perform(get("/api/listings/by-owner/{id}", secondId))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(0));
     }
 
     @Test
@@ -160,9 +160,9 @@ class MarketplaceApiTest {
                 .content("{\"tags\":[\"drinkware\",\"DRINKWARE\"]}"))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/listings/search").param("tag", "drinkware"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(1));
         mvc.perform(get("/api/listings/search").param("tag", "drink"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(0));
     }
 
     @Test
@@ -187,8 +187,8 @@ class MarketplaceApiTest {
         mvc.perform(patch("/api/listings/{id}", productId).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"ownerId\":" + secondId + "}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.ownerId").value(secondId));
-        mvc.perform(get("/api/listings/by-owner/{id}", firstId)).andExpect(jsonPath("$.length()").value(0));
-        mvc.perform(get("/api/listings/by-owner/{id}", secondId)).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get("/api/listings/by-owner/{id}", firstId)).andExpect(jsonPath("$.content.length()").value(0));
+        mvc.perform(get("/api/listings/by-owner/{id}", secondId)).andExpect(jsonPath("$.content.length()").value(1));
     }
 
     @Test
