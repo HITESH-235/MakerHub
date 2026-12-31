@@ -42,7 +42,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(InvalidRequestException.class)
     public ResponseEntity<ErrorResponse> handleInvalidRequest(InvalidRequestException exception, HttpServletRequest request) {
-        return response(HttpStatus.BAD_REQUEST, exception.getMessage(), request, Map.of());
+        Map<String, String> errors = exception.getField() == null ? Map.of() : Map.of(exception.getField(), exception.getMessage());
+        return response(HttpStatus.BAD_REQUEST, exception.getMessage(), request, errors);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -57,8 +58,10 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleParameterValidation(Exception exception, HttpServletRequest request) {
         Map<String, String> errors = new LinkedHashMap<>();
         if (exception instanceof ConstraintViolationException violations) {
-            violations.getConstraintViolations().forEach(violation ->
-                    errors.put(violation.getPropertyPath().toString(), violation.getMessage()));
+            violations.getConstraintViolations().forEach(violation -> {
+                String path = violation.getPropertyPath().toString();
+                errors.put(path.substring(path.lastIndexOf('.') + 1), violation.getMessage());
+            });
         } else if (exception instanceof HandlerMethodValidationException validation) {
             validation.getAllValidationResults().forEach(result -> {
                 String name = result.getMethodParameter().getParameterName();
