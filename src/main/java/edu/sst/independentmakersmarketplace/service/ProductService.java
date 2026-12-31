@@ -6,12 +6,12 @@ import edu.sst.independentmakersmarketplace.dto.ProductReplaceRequest;
 import edu.sst.independentmakersmarketplace.dto.ProductResponse;
 import edu.sst.independentmakersmarketplace.entity.Product;
 import edu.sst.independentmakersmarketplace.entity.SellerProfile;
+import edu.sst.independentmakersmarketplace.exception.ProductNotFoundException;
+import edu.sst.independentmakersmarketplace.exception.SellerProfileNotFoundException;
 import edu.sst.independentmakersmarketplace.repository.ProductRepository;
 import edu.sst.independentmakersmarketplace.repository.SellerProfileRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -90,12 +90,12 @@ public class ProductService {
 
     private Product getProduct(Long id) {
         RequestChecks.positiveId(id, "id");
-        return products.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+        return products.findById(id).orElseThrow(() -> new ProductNotFoundException(id));
     }
 
     private SellerProfile getOwner(Long ownerId) {
         RequestChecks.positiveId(ownerId, "ownerId");
-        return profiles.findById(ownerId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Seller profile not found"));
+        return profiles.findById(ownerId).orElseThrow(() -> new SellerProfileNotFoundException(ownerId));
     }
 
     private ProductResponse toResponse(Product product) {

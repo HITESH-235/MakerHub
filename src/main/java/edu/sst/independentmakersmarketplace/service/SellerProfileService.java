@@ -5,13 +5,14 @@ import edu.sst.independentmakersmarketplace.dto.SellerProfilePatchRequest;
 import edu.sst.independentmakersmarketplace.dto.SellerProfileReplaceRequest;
 import edu.sst.independentmakersmarketplace.dto.SellerProfileResponse;
 import edu.sst.independentmakersmarketplace.entity.SellerProfile;
+import edu.sst.independentmakersmarketplace.exception.DuplicateSellerProfileEmailException;
+import edu.sst.independentmakersmarketplace.exception.SellerProfileNotFoundException;
 import edu.sst.independentmakersmarketplace.repository.SellerProfileRepository;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
+import java.sql.SQLException;
 import java.util.List;
 
 @Service
@@ -84,13 +85,13 @@ public class SellerProfileService {
 
     private SellerProfile getProfile(Long id) {
         RequestChecks.positiveId(id, "id");
-        return profiles.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Seller profile not found"));
+        return profiles.findById(id).orElseThrow(() -> new SellerProfileNotFoundException(id));
     }
 
     private void checkEmailAvailable(String email, Long currentId) {
         profiles.findByEmailIgnoreCase(email).ifPresent(found -> {
             if (!found.getId().equals(currentId)) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Contact email already in use");
+                throw new DuplicateSellerProfileEmailException(email);
             }
         });
     }
@@ -99,7 +100,13 @@ public class SellerProfileService {
         try {
             return toResponse(profiles.saveAndFlush(profile));
         } catch (DataIntegrityViolationException exception) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Contact email already in use", exception);
+            for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+                if (cause instanceof SQLException sql && "23505".equals(sql.getSQLState())
+                        && sql.getMessage().toUpperCase().contains("EMAIL")) {
+                    throw new DuplicateSellerProfileEmailException(profile.getEmail());
+                }
+            }
+            throw exception;
         }
     }
 

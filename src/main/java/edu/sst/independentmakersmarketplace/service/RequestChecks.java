@@ -1,7 +1,6 @@
 package edu.sst.independentmakersmarketplace.service;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
+import edu.sst.independentmakersmarketplace.exception.InvalidRequestException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,7 +11,7 @@ final class RequestChecks {
 
     static String text(String value, String field, int min, int max) {
         if (value == null || value.trim().length() < min || value.trim().length() > max) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, field + " must contain " + min + " to " + max + " characters");
+            throw new InvalidRequestException(field + " must contain " + min + " to " + max + " characters");
         }
         return value.trim();
     }
@@ -20,14 +19,14 @@ final class RequestChecks {
     static String email(String value) {
         String email = text(value, "email", 3, 254).toLowerCase(Locale.ROOT);
         if (!email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "email must be valid");
+            throw new InvalidRequestException("email must be valid");
         }
         return email;
     }
 
     static List<String> tags(List<String> values) {
         if (values == null || values.size() > 10) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "tags must contain 0 to 10 entries");
+            throw new InvalidRequestException("tags must contain 0 to 10 entries");
         }
         List<String> tags = new ArrayList<>();
         for (String value : values) {
@@ -38,7 +37,7 @@ final class RequestChecks {
 
     static Long positiveId(Long value, String field) {
         if (value == null || value <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, field + " must be positive");
+            throw new InvalidRequestException(field + " must be positive");
         }
         return value;
     }
