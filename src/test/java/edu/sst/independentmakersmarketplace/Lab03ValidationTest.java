@@ -153,6 +153,45 @@ class Lab03ValidationTest {
                 .andExpect(jsonPath("$.errors").isMap());
     }
 
+    @Test
+    void productNamesDescriptionsAndTagsHonorTrimmedBounds() throws Exception {
+        long ownerId = createSeller();
+        String[] invalid = {
+                product("\" x \"", "\"Handmade tea mug\"", "[]", Long.toString(ownerId)),
+                product("\"" + "x".repeat(101) + "\"", "\"Handmade tea mug\"", "[]", Long.toString(ownerId)),
+                product("\"Tea mug\"", "\" four \"", "[]", Long.toString(ownerId)),
+                product("\"Tea mug\"", "\"" + "x".repeat(1001) + "\"", "[]", Long.toString(ownerId)),
+                product("\"Tea mug\"", "\"Handmade tea mug\"", "[\"" + "x".repeat(41) + "\"]", Long.toString(ownerId))
+        };
+        for (String body : invalid) {
+            mvc.perform(post("/api/listings").contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors").isNotEmpty());
+        }
+        mvc.perform(post("/api/listings").contentType(MediaType.APPLICATION_JSON)
+                .content(product("\" Tea mug \"", "\"" + "x".repeat(1000) + "\"",
+                        "[\" " + "x".repeat(40) + " \" ]", Long.toString(ownerId))))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.name").value("Tea mug"))
+                .andExpect(jsonPath("$.tags[0]").value("x".repeat(40)));
+    }
+
+    @Test
+    void invalidPatchValuesLeaveExistingFieldsUntouched() throws Exception {
+        long ownerId = createSeller();
+        long productId = createProduct(ownerId);
+        mvc.perform(patch("/api/profiles/{id}", ownerId).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"shopName\":\"New Shop\",\"tags\":[null]}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors['tags[0]']").exists());
+        mvc.perform(patch("/api/listings/{id}", productId).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"New name\",\"tags\":null}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.tags").exists());
+        mvc.perform(patch("/api/listings/{id}", productId).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"description\":\"Changed description\",\"ownerId\":0}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.ownerId").exists());
+        mvc.perform(get("/api/profiles/{id}", ownerId)).andExpect(jsonPath("$.shopName").value("Clay Studio"));
+        mvc.perform(get("/api/listings/{id}", productId)).andExpect(jsonPath("$.name").value("Tea mug"))
+                .andExpect(jsonPath("$.description").value("Handmade tea mug"));
+    }
+
     private long createSeller() throws Exception {
         MvcResult result = mvc.perform(post("/api/profiles").contentType(MediaType.APPLICATION_JSON)
                 .content(seller("\"Clay Studio\"", "\"clay@example.test\"",
