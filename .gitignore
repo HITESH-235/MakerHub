@@ -1,0 +1,11 @@
+/target/
+/data/
+*.db
+*.mv.db
+*.trace.db
+*.log
+.env
+.idea/
+.vscode/
+*.iml
+*.class
