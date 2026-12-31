@@ -174,7 +174,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"name\": \"Glazed tea mug\",\n  \"description\": \"Handmade blue stoneware mug\",\n  \"tags\": [\n    \"drinkware\"\n  ],\n  \"ownerId\": \"{{sellerId}}\"\n}",
+          "raw": "{\n  \"name\": \"Glazed tea mug\",\n  \"description\": \"Handmade blue stoneware mug\",\n  \"tags\": [\n    \"drinkware\"\n  ],\n  \"ownerId\": {{sellerId}}\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -427,7 +427,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"name\": \"Glazed tea mug\",\n  \"description\": \"Handmade blue stoneware mug\",\n  \"tags\": [\n    \"drinkware\"\n  ],\n  \"ownerId\": \"{{sellerId}}\"\n}",
+          "raw": "{\n  \"name\": \"Glazed tea mug\",\n  \"description\": \"Handmade blue stoneware mug\",\n  \"tags\": [\n    \"drinkware\"\n  ],\n  \"ownerId\": {{sellerId}}\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -746,7 +746,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"name\": \"x\",\n  \"description\": \"short\",\n  \"tags\": [],\n  \"ownerId\": \"{{sellerId}}\"\n}",
+          "raw": "{\n  \"name\": \"x\",\n  \"description\": \"short\",\n  \"tags\": [],\n  \"ownerId\": {{sellerId}}\n}",
           "options": {
             "raw": {
               "language": "json"
