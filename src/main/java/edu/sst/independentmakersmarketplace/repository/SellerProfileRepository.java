@@ -1,6 +1,8 @@
 package edu.sst.independentmakersmarketplace.repository;
 
 import edu.sst.independentmakersmarketplace.entity.SellerProfile;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -13,4 +15,8 @@ public interface SellerProfileRepository extends JpaRepository<SellerProfile, Lo
 
     @Query("select distinct profile from SellerProfile profile join profile.tags tag where lower(tag) = lower(:tag)")
     List<SellerProfile> findDistinctByTag(@Param("tag") String tag);
+
+    @Query(value = "select distinct profile from SellerProfile profile join profile.tags tag where lower(tag) = lower(:tag)",
+            countQuery = "select count(distinct profile.id) from SellerProfile profile join profile.tags tag where lower(tag) = lower(:tag)")
+    Page<SellerProfile> findDistinctByTag(@Param("tag") String tag, Pageable pageable);
 }
